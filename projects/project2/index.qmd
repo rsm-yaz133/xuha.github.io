@@ -1,0 +1,405 @@
+---
+title: A/B Testing a Call to Action
+subtitle: "Simulating Key Ideas from Classical Frequentist Statistics"
+author: "Xu Ha  "
+date: today
+format: html
+jupyter: python3
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{python}
+#| label: setup
+#| echo: false
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+from scipy.stats import norm
+import statsmodels.formula.api as smf
+
+np.random.seed(42)
+
+plt.rcParams["figure.figsize"] = (8, 5)
+plt.rcParams["axes.spines.top"] = False
+plt.rcParams["axes.spines.right"] = False
+```
+
+## Introduction
+
+Many websites rely on a short call to action to encourage users to subscribe, sign up, or make a purchase. Even small changes in wording can affect whether users respond. In this post, I study an A/B test for the language used in a website homepage call to action for a newsletter signup.
+
+Suppose version A uses one message and version B uses another. Users are randomly assigned to one of the two versions, and the outcome for each user is whether they sign up for the newsletter. The goal is to determine whether one version produces a higher signup rate than the other. This simple example provides a useful way to illustrate several core ideas from classical frequentist statistics, including the law of large numbers, the bootstrap, the central limit theorem, hypothesis testing, and the connection between two-sample tests and regression.
+
+## The A/B Test as a Statistical Problem
+
+For each user, the observed outcome is binary: either the user signs up for the newsletter or does not. This makes the Bernoulli distribution a natural model for the data. Let $X_i^A$ denote the signup outcome for user $i$ in group A and $X_i^B$ denote the signup outcome for user $i$ in group B, where each outcome is either 0 or 1.
+
+Let $\pi_A$ be the probability of signup under version A and let $\pi_B$ be the probability of signup under version B. The main parameter of interest is the difference in signup rates,
+
+$$
+\theta = \pi_A - \pi_B.
+$$
+
+If $\theta > 0$, version A performs better. If $\theta < 0$, version B performs better. A natural estimator for this parameter is the difference in sample means,
+
+$$
+\hat{\theta} = \bar{X}_A - \bar{X}_B.
+$$
+
+Because the data are binary, the sample mean in each group is simply the sample signup rate. In other words, this estimator is just the observed difference in conversion rates between the two versions.
+
+## Simulating Data
+
+In a real A/B test, the true signup probabilities are unknown. To study how statistical tools behave, it is helpful to work in a simulated setting where the true data-generating process is known. In this post, I assume that the true signup probability is 0.22 for version A and 0.18 for version B. This means that the true treatment effect is
+
+$$
+\theta = 0.22 - 0.18 = 0.04.
+$$
+
+I now simulate 1,000 Bernoulli observations for each group.
+
+```{python}
+#| label: simulate-data
+
+pi_A = 0.22
+pi_B = 0.18
+theta_true = pi_A - pi_B
+
+n_A = 1000
+n_B = 1000
+
+A = np.random.binomial(1, pi_A, n_A)
+B = np.random.binomial(1, pi_B, n_B)
+
+p_hat_A = A.mean()
+p_hat_B = B.mean()
+theta_hat = p_hat_A - p_hat_B
+
+summary_df = pd.DataFrame({
+    "Group": ["A", "B"],
+    "Sample Size": [n_A, n_B],
+    "Estimated Signup Rate": [p_hat_A, p_hat_B]
+})
+
+summary_df.style.format({
+    "Estimated Signup Rate": "{:.3f}"
+})
+```
+
+The true difference in signup probabilities is 0.04, while the estimated difference from this particular simulated sample is shown below.
+
+```{python}
+#| label: simulated-difference
+
+pd.DataFrame({
+    "Quantity": ["True Difference", "Estimated Difference"],
+    "Value": [theta_true, theta_hat]
+}).style.format({"Value": "{:.3f}"})
+```
+
+Even though the true difference is fixed at 0.04, the estimated difference varies from sample to sample because of random variation. This is exactly why statistical inference is needed.
+
+## The Law of Large Numbers
+
+The law of large numbers states that sample averages converge to their population averages as the sample size grows. In the current setting, this means that as I observe more users, the average difference in outcomes should move closer to the true treatment effect.
+
+To illustrate this, I compute the element-by-element difference $A_i - B_i$ and then calculate its cumulative average. If the law of large numbers is at work, this running average should stabilize near the true value of 0.04 as the sample size increases.
+
+```{python}
+#| label: lln
+#| echo: true
+
+diffs = A - B
+running_mean = np.cumsum(diffs) / np.arange(1, len(diffs) + 1)
+
+plt.figure()
+plt.plot(np.arange(1, len(running_mean) + 1), running_mean, label="Running mean of $A_i - B_i$")
+plt.axhline(theta_true, linestyle="--", label=f"True difference = {theta_true:.2f}")
+plt.xlabel("Sample size")
+plt.ylabel("Cumulative average")
+plt.title("Law of Large Numbers for the Difference in Outcomes")
+plt.legend()
+plt.show()
+```
+
+At small sample sizes, the running average moves around quite a bit. This is expected, since each new observation has a relatively large effect when only a small amount of data has been collected. As the sample size grows, however, the running mean becomes more stable and approaches the true difference. This is the practical meaning of the law of large numbers: more data generally produces more stable estimates.
+
+## Bootstrap Standard Errors
+
+A point estimate by itself does not tell us how precise the estimate is. To measure uncertainty, I next compute a standard error for the estimated treatment effect. One way to do this is through the bootstrap.
+
+The basic idea of the bootstrap is to repeatedly resample the observed data with replacement, treating the sample as an approximation to the population. For each bootstrap resample, I recompute the statistic of interest, which in this case is the difference in mean signup rates. The variability across these bootstrap estimates provides an estimate of the standard error.
+
+I generate 1,000 bootstrap resamples from group A and group B separately.
+
+```{python}
+#| label: bootstrap
+
+n_boot = 1000
+boot_thetas = []
+
+for _ in range(n_boot):
+    A_star = np.random.choice(A, size=n_A, replace=True)
+    B_star = np.random.choice(B, size=n_B, replace=True)
+    boot_theta = A_star.mean() - B_star.mean()
+    boot_thetas.append(boot_theta)
+
+boot_thetas = np.array(boot_thetas)
+boot_se = boot_thetas.std(ddof=1)
+
+analytical_se = np.sqrt(
+    p_hat_A * (1 - p_hat_A) / n_A +
+    p_hat_B * (1 - p_hat_B) / n_B
+)
+
+ci_lower = theta_hat - 1.96 * boot_se
+ci_upper = theta_hat + 1.96 * boot_se
+
+bootstrap_results = pd.DataFrame({
+    "Quantity": [
+        "Estimated Difference",
+        "Bootstrap SE",
+        "Analytical SE",
+        "95% CI Lower",
+        "95% CI Upper"
+    ],
+    "Value": [
+        theta_hat,
+        boot_se,
+        analytical_se,
+        ci_lower,
+        ci_upper
+    ]
+})
+
+bootstrap_results.style.format({"Value": "{:.4f}"})
+```
+
+The bootstrap standard error is very close to the analytical standard error. That is reassuring, because it suggests that the resampling approach is capturing the same uncertainty that we would expect from the usual formula. In settings where an analytical formula is unavailable or complicated, this is one reason bootstrap methods are so useful.
+
+The 95% confidence interval above is constructed as
+
+$$
+\hat{\theta} \pm 1.96 \times SE_{\text{boot}}.
+$$
+
+Interpreted informally, this interval gives a plausible range for the true treatment effect. If the interval excludes zero, then the data suggest that the two signup rates differ.
+
+To better understand the bootstrap, it is also helpful to look at the distribution of the bootstrap estimates themselves.
+
+```{python}
+#| label: bootstrap-hist
+#| echo: false
+
+plt.figure()
+plt.hist(boot_thetas, bins=30, edgecolor="black")
+plt.axvline(theta_hat, linestyle="--", label=f"$\\hat{{\\theta}}$ = {theta_hat:.3f}")
+plt.xlabel("Bootstrap estimates of $\\theta$")
+plt.ylabel("Frequency")
+plt.title("Bootstrap Distribution of the Estimated Treatment Effect")
+plt.legend()
+plt.show()
+```
+
+The bootstrap distribution is centered near the original estimate and has a spread that reflects sampling uncertainty. The width of this distribution is what drives the bootstrap standard error.
+
+## The Central Limit Theorem
+
+The central limit theorem is one of the most important results in statistics. In this context, it implies that even though the underlying data are Bernoulli rather than normally distributed, the sampling distribution of the sample mean difference becomes approximately normal when the sample size is large.
+
+To illustrate this, I repeatedly simulate the estimator $\hat{\theta}$ for several different sample sizes: 25, 50, 100, and 500 observations per group. For each sample size, I generate 1,000 simulated experiments and record the resulting estimate.
+
+```{python}
+#| label: clt-sim
+
+def simulate_theta_hat(n, pi_A=0.22, pi_B=0.18, reps=1000):
+    estimates = []
+    for _ in range(reps):
+        A_sim = np.random.binomial(1, pi_A, n)
+        B_sim = np.random.binomial(1, pi_B, n)
+        estimates.append(A_sim.mean() - B_sim.mean())
+    return np.array(estimates)
+
+sample_sizes = [25, 50, 100, 500]
+clt_results = {n: simulate_theta_hat(n, pi_A, pi_B, reps=1000) for n in sample_sizes}
+```
+
+```{python}
+#| label: clt-plots
+#| echo: false
+
+fig, axes = plt.subplots(2, 2, figsize=(12, 8))
+axes = axes.flatten()
+
+x_min = min(arr.min() for arr in clt_results.values())
+x_max = max(arr.max() for arr in clt_results.values())
+
+for ax, n in zip(axes, sample_sizes):
+    ax.hist(clt_results[n], bins=30, edgecolor="black")
+    ax.axvline(theta_true, linestyle="--", label=f"True = {theta_true:.2f}")
+    ax.set_title(f"n = {n}")
+    ax.set_xlabel("$\\hat{\\theta}$")
+    ax.set_ylabel("Frequency")
+    ax.set_xlim(x_min, x_max)
+    ax.legend()
+
+fig.suptitle("Sampling Distribution of $\\hat{\\theta}$ for Different Sample Sizes", y=1.02)
+plt.tight_layout()
+plt.show()
+```
+
+When the sample size is small, the sampling distribution is somewhat rough and discrete, which makes sense given the binary nature of the data. As the sample size increases, the distribution becomes smoother and more bell-shaped. This is exactly the pattern predicted by the central limit theorem. It explains why normal approximations become more accurate in larger samples, even when the original observations are not normally distributed.
+
+## Hypothesis Testing
+
+The next step is to formally test whether the two call-to-action versions perform differently. The null and alternative hypotheses are
+
+$$
+H_0: \theta = 0
+$$
+
+and
+
+$$
+H_1: \theta \neq 0.
+$$
+
+Under the null hypothesis, the true signup rates are equal, so the expected difference in sample means is zero. By the central limit theorem, the estimator $\hat{\theta}$ is approximately normally distributed in large samples. If I standardize it by its standard error, I obtain the test statistic
+
+$$
+z = \frac{\hat{\theta} - 0}{SE(\hat{\theta})}.
+$$
+
+Under the null hypothesis, this statistic is approximately standard normal. That makes it possible to compute a two-sided p-value.
+
+```{python}
+#| label: hypothesis-test
+
+z_stat = theta_hat / analytical_se
+p_value = 2 * (1 - norm.cdf(abs(z_stat)))
+
+test_results = pd.DataFrame({
+    "Statistic": ["Estimated Difference", "Standard Error", "z Statistic", "p-value"],
+    "Value": [theta_hat, analytical_se, z_stat, p_value]
+})
+
+test_results.style.format({"Value": "{:.4f}"})
+```
+
+A small p-value means that if the null hypothesis were true, it would be unusual to observe a sample difference this large in magnitude. In that case, the data provide evidence against the null. Importantly, the p-value is **not** the probability that the null hypothesis is true. Instead, it is a probability computed under the assumption that the null is true.
+
+This kind of comparison is often casually described as a two-sample *t*-test. In this Bernoulli setting, however, the large-sample logic is more naturally tied to a normal approximation, so it is more accurate to think of the calculation as a large-sample *z*-test. In practice, for large samples, the distinction usually has little effect on the conclusion.
+
+## The T-Test as a Regression
+
+A useful fact about A/B testing is that the difference in means can also be written as a regression problem. To show this, I stack the data from groups A and B into a single dataset. Let $Y_i$ be the signup outcome and let $D_i$ be an indicator equal to 1 if user $i$ was assigned to version A and 0 if user $i$ was assigned to version B. I then estimate the linear model
+
+$$
+Y_i = \beta_0 + \beta_1 D_i + \varepsilon_i.
+$$
+
+In this setup, $\beta_0$ is the average outcome in group B, while $\beta_0 + \beta_1$ is the average outcome in group A. It follows that $\beta_1$ is exactly the difference in means between the two groups.
+
+```{python}
+#| label: regression-data
+
+df = pd.DataFrame({
+    "Y": np.concatenate([A, B]),
+    "D": np.concatenate([np.ones(n_A), np.zeros(n_B)])
+})
+
+df.head()
+```
+
+```{python}
+#| label: regression
+#| echo: false
+
+model = smf.ols("Y ~ D", data=df).fit()
+
+regression_results = pd.DataFrame({
+    "Quantity": ["Intercept", "Coefficient on D", "Standard Error", "t Statistic", "p-value"],
+    "Value": [
+        model.params["Intercept"],
+        model.params["D"],
+        model.bse["D"],
+        model.tvalues["D"],
+        model.pvalues["D"]
+    ]
+})
+
+regression_results.style.format({"Value": "{:.4f}"})
+```
+
+The coefficient on $D$ is the estimated effect of version A relative to version B. As expected, it is essentially identical to the difference in sample means calculated earlier. The standard error, test statistic, and p-value also line up closely with the earlier hypothesis test. This demonstrates that, in a simple two-group setting, a difference-in-means test and a regression with a treatment indicator are two ways of expressing the same statistical comparison.
+
+## The Problem with Peeking
+
+So far, the analysis has assumed that the experiment is evaluated once at the end. In practice, however, analysts are often tempted to repeatedly check the results as data come in. For example, a manager might ask for a significance test every time another 100 users arrive, and then stop the experiment as soon as one version looks significant.
+
+This practice is called *peeking*, and it creates a serious problem for frequentist inference. A significance level of 0.05 controls the Type I error rate only when the testing procedure is fixed in advance. If the analyst keeps checking the data multiple times and stops whenever a significant result appears, the overall false positive rate becomes larger than 0.05.
+
+To illustrate this, I simulate experiments under the null hypothesis, where there is actually no difference between the two versions. I set both signup probabilities equal to 0.20. In each simulated experiment, I observe 1,000 users in each group, but I test for significance after every additional 100 users. If **any** of those interim tests produces a p-value below 0.05, I count that experiment as a false positive.
+
+```{python}
+#| label: peeking-function
+
+def peeking_experiment(pi=0.20, max_n=1000, step=100):
+    A_full = np.random.binomial(1, pi, max_n)
+    B_full = np.random.binomial(1, pi, max_n)
+
+    for n in range(step, max_n + 1, step):
+        A_now = A_full[:n]
+        B_now = B_full[:n]
+
+        pA = A_now.mean()
+        pB = B_now.mean()
+        theta_hat_now = pA - pB
+
+        se_now = np.sqrt(
+            pA * (1 - pA) / n +
+            pB * (1 - pB) / n
+        )
+
+        if se_now == 0:
+            continue
+
+        z_now = theta_hat_now / se_now
+        p_now = 2 * (1 - norm.cdf(abs(z_now)))
+
+        if p_now < 0.05:
+            return 1
+
+    return 0
+```
+
+```{python}
+#| label: peeking-sim
+
+n_experiments = 10000
+false_positive_flags = [peeking_experiment(pi=0.20, max_n=1000, step=100) for _ in range(n_experiments)]
+false_positive_rate = np.mean(false_positive_flags)
+
+comparison_df = pd.DataFrame({
+    "Scenario": ["Nominal Type I Error", "Type I Error with Peeking"],
+    "Rate": [0.05, false_positive_rate]
+})
+
+comparison_df.style.format({"Rate": "{:.4f}"})
+```
+
+The estimated false positive rate under repeated peeking is much larger than the nominal 0.05 level. This means that repeatedly checking for significance and stopping early when a result looks good makes it far more likely that I will incorrectly declare a winner when no true difference exists.
+
+This is an important practical lesson for A/B testing. Frequentist hypothesis tests only have their advertised error rates when the testing plan is fixed in advance. If interim looks are desired, then the analysis needs to account for them using proper sequential testing methods rather than ordinary repeated 0.05-level tests.
+
+## Conclusion
+
+This A/B testing example shows how a simple business problem can be used to illustrate several foundational ideas from classical frequentist statistics. The difference in signup rates can be written as a difference in Bernoulli means, estimated by the difference in sample averages, and analyzed using standard tools of inference.
+
+The law of large numbers explains why estimates stabilize as the sample size grows. The bootstrap provides a practical way to estimate uncertainty. The central limit theorem justifies the normal approximation used in large-sample inference. Hypothesis testing provides a formal way to evaluate whether the observed difference is compatible with no treatment effect. The regression framework shows that the same comparison can be expressed as a linear model. Finally, the peeking simulation highlights that inference depends not only on the data but also on the procedure used to analyze them.
+
+Overall, this example shows both the power and the limitations of classical frequentist methods in the context of A/B testing. When used carefully, these tools provide a clear and principled framework for learning from experimental data.

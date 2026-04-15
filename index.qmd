@@ -1,0 +1,14 @@
+---
+title: "Xu Ha"
+image: "files/profile_pic.jpg"
+about:
+  template: jolla
+  links:
+    - icon: envelope
+      href: mailto:xuha@ucsd.edu
+    - icon: linkedin
+      href: https://www.linkedin.com/in/xu-ha-164a4836a
+---
+
+Welcome to my website!
+
