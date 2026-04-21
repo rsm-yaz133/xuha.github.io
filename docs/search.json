@@ -109,6 +109,41 @@
     "href": "projects.html",
     "title": "My Projects",
     "section": "",
-    "text": "A/B Testing a Call to Action\n\n\n\n\n\n\nXu Ha\n\n\nApr 15, 2026\n\n\n\n\n\n\n\n\n\n\n\nAnalysis of Cars\n\n\n\n\n\n\nYour Name\n\n\nApr 15, 2026\n\n\n\n\n\n\nNo matching items"
+    "text": "A/B Testing a Call to Action\n\n\n\n\n\n\nXu Ha\n\n\nApr 21, 2026\n\n\n\n\n\n\n\n\n\n\n\nAnalysis of Cars\n\n\n\n\n\n\nYour Name\n\n\nApr 21, 2026\n\n\n\n\n\n\n\n\n\n\n\nReplication of Karlan and List (2007)\n\n\n\n\n\n\nYour Name\n\n\nApr 21, 2026\n\n\n\n\n\n\nNo matching items"
+  },
+  {
+    "objectID": "projects/project3/hw2_questions.html",
+    "href": "projects/project3/hw2_questions.html",
+    "title": "Replication of Karlan and List (2007)",
+    "section": "",
+    "text": "Karlan and List (2007) study whether matching gifts increase charitable donations. In their field experiment, more than 50,000 prior donors to a nonprofit organization were randomly assigned to receive different fundraising letters. Some individuals received a standard appeal, while others received a letter stating that their donation would be matched by another donor. The authors ask whether the presence of a matching gift increases giving, and whether larger match ratios such as 2:1 or 3:1 work better than a 1:1 match. Because treatment was randomly assigned, differences in outcomes between groups can be interpreted causally."
+  },
+  {
+    "objectID": "projects/project3/hw2_questions.html#introduction",
+    "href": "projects/project3/hw2_questions.html#introduction",
+    "title": "Replication of Karlan and List (2007)",
+    "section": "",
+    "text": "Karlan and List (2007) study whether matching gifts increase charitable donations. In their field experiment, more than 50,000 prior donors to a nonprofit organization were randomly assigned to receive different fundraising letters. Some individuals received a standard appeal, while others received a letter stating that their donation would be matched by another donor. The authors ask whether the presence of a matching gift increases giving, and whether larger match ratios such as 2:1 or 3:1 work better than a 1:1 match. Because treatment was randomly assigned, differences in outcomes between groups can be interpreted causally."
+  },
+  {
+    "objectID": "projects/project3/hw2_questions.html#main-analysis",
+    "href": "projects/project3/hw2_questions.html#main-analysis",
+    "title": "Replication of Karlan and List (2007)",
+    "section": "Main Analysis",
+    "text": "Main Analysis\nI replicated the paper’s key result from Table 2A, Panel A. The matching gift treatment increases both the response rate and the average dollars raised per solicitation.\n\nTable 1. Replicated Main Result from Table 2A, Panel A\n\n\n\nOutcome\nControl\nTreatment\n\n\n\n\nResponse rate\n0.018\n0.022\n\n\nAverage dollars given, unconditional\n0.813\n0.967\n\n\nAverage dollars given, conditional on giving\n45.540\n43.872\n\n\n\nThese results show that matching gifts increase participation in giving and raise more money overall. At the same time, among those who already donate, the average donation amount does not increase much. This suggests that the main effect of the treatment is to encourage more people to give, rather than to increase the size of each donation.\n\n\nTable 2. Response Rate by Match Ratio\n\n\n\nGroup\nResponse Rate\n\n\n\n\nControl\n0.018\n\n\n1:1 Match\n0.021\n\n\n2:1 Match\n0.023\n\n\n3:1 Match\n0.023\n\n\n\nThis pattern is also consistent with the original paper. The presence of a match increases giving, but larger match ratios do not appear to create much additional impact relative to a basic matching offer."
+  },
+  {
+    "objectID": "projects/project3/hw2_questions.html#something-additional",
+    "href": "projects/project3/hw2_questions.html#something-additional",
+    "title": "Replication of Karlan and List (2007)",
+    "section": "Something Additional",
+    "text": "Something Additional\nAs an additional analysis, I replicated the balance check from Table 1 to verify that the random assignment worked properly. This matters because the paper’s causal interpretation depends on the treatment and control groups being comparable before treatment.\n\nTable 3. Selected Balance Check Results\n\n\n\nVariable\nTreatment Mean\nControl Mean\n\n\n\n\nfreq (number of prior donations)\n8.035\n8.047\n\n\nyears (years since first donation)\n6.078\n6.136\n\n\nfemale\n0.275\n0.283\n\n\n\nThese differences are very small, which suggests that the randomization worked well. Therefore, the difference in donation outcomes between the treatment and control groups can reasonably be attributed to the matching gift rather than to preexisting differences between groups."
+  },
+  {
+    "objectID": "projects/project3/hw2_questions.html#conclusion",
+    "href": "projects/project3/hw2_questions.html#conclusion",
+    "title": "Replication of Karlan and List (2007)",
+    "section": "Conclusion",
+    "text": "Conclusion\nMy replication confirms the main conclusion of Karlan and List (2007): matching gifts increase charitable giving by increasing participation. The evidence suggests that the matching offer encourages more people to donate, even though it does not substantially increase the average donation amount among those who give."
   }
 ]
