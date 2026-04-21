@@ -1,7 +1,7 @@
 ---
 title: "Replication of Karlan and List (2007)"
 subtitle: "Does Price Matter in Charitable Giving? Evidence from a Large-Scale Natural Field Experiment"
-author: "Your Name"
+author: "Xu Ha"
 date: today
 format: html
 ---
