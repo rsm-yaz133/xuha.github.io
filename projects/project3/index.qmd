@@ -4,7 +4,24 @@ subtitle: "Does Price Matter in Charitable Giving? Evidence from a Large-Scale N
 author: "Xu Ha"
 date: today
 format: html
+jupyter: python3
+execute:
+  echo: true
+  warning: false
+  message: false
 ---
+
+```{python}
+#| label: setup
+#| echo: false
+
+import pandas as pd
+import matplotlib.pyplot as plt
+
+plt.rcParams["figure.figsize"] = (8, 5)
+plt.rcParams["axes.spines.top"] = False
+plt.rcParams["axes.spines.right"] = False
+```
 
 ## Introduction
 
@@ -22,6 +39,36 @@ I replicated the paper’s key result from Table 2A, Panel A. The matching gift 
 | Average dollars given, unconditional | 0.813 | 0.967 |
 | Average dollars given, conditional on giving | 45.540 | 43.872 |
 
+```{python}
+#| label: main-result-chart
+#| echo: false
+
+fig, axes = plt.subplots(1, 2, figsize=(10, 4.5))
+
+# Response rate comparison
+labels = ["Control", "Treatment"]
+resp_rates = [0.018, 0.022]
+axes[0].bar(labels, resp_rates, color=["#9e9e9e", "#5b9bd5"], edgecolor="black", width=0.5)
+for i, v in enumerate(resp_rates):
+    axes[0].text(i, v + 0.0004, f"{v:.1%}", ha="center", fontsize=11)
+axes[0].set_ylabel("Response Rate")
+axes[0].set_title("Response Rate")
+axes[0].set_ylim(0, 0.030)
+
+# Average dollars raised (unconditional)
+dollars = [0.813, 0.967]
+axes[1].bar(labels, dollars, color=["#9e9e9e", "#5b9bd5"], edgecolor="black", width=0.5)
+for i, v in enumerate(dollars):
+    axes[1].text(i, v + 0.02, f"${v:.2f}", ha="center", fontsize=11)
+axes[1].set_ylabel("Dollars per Solicitation")
+axes[1].set_title("Average Dollars Raised (Unconditional)")
+axes[1].set_ylim(0, 1.2)
+
+plt.suptitle("Treatment vs. Control: Main Results", fontsize=13, y=1.02)
+plt.tight_layout()
+plt.show()
+```
+
 These results show that matching gifts increase participation in giving and raise more money overall. At the same time, among those who already donate, the average donation amount does not increase much. This suggests that the main effect of the treatment is to encourage more people to give, rather than to increase the size of each donation.
 
 ### Table 2. Response Rate by Match Ratio
@@ -33,7 +80,29 @@ These results show that matching gifts increase participation in giving and rais
 | 2:1 Match | 0.023 |
 | 3:1 Match | 0.023 |
 
-This pattern is also consistent with the original paper. The presence of a match increases giving, but larger match ratios do not appear to create much additional impact relative to a basic matching offer.
+```{python}
+#| label: response-rate-chart
+#| echo: false
+
+groups = ["Control", "1:1 Match", "2:1 Match", "3:1 Match"]
+rates = [0.018, 0.021, 0.023, 0.023]
+colors = ["#9e9e9e", "#5b9bd5", "#2e75b6", "#1f4e79"]
+
+fig, ax = plt.subplots()
+bars = ax.bar(groups, rates, color=colors, edgecolor="black", width=0.6)
+
+for bar, rate in zip(bars, rates):
+    ax.text(bar.get_x() + bar.get_width() / 2, bar.get_height() + 0.0005,
+            f"{rate:.1%}", ha="center", va="bottom", fontsize=11)
+
+ax.set_ylabel("Response Rate")
+ax.set_title("Donation Response Rate by Match Ratio")
+ax.set_ylim(0, 0.030)
+plt.tight_layout()
+plt.show()
+```
+
+This pattern is also consistent with the original paper. The presence of a match increases giving, but larger match ratios do not appear to create much additional impact relative to a basic matching offer. The chart above makes this diminishing-returns pattern easy to see: the jump from no match to a 1:1 match is the largest gain, while moving to higher ratios adds very little.
 
 ## Something Additional
 
